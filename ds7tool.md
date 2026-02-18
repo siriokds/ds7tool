@@ -1,62 +1,61 @@
 # ds7tool.py
 
-Gestore del filesystem SC-DOS per immagini disco del Sega SF-7000.
-Permette di elencare, copiare, cancellare e ispezionare file direttamente
-sull'immagine senza passare per l'emulatore, sia in modalità interattiva
-che da riga di comando (batch/script).
+SC-DOS filesystem manager for Sega SF-7000 disk images.  Lets you list,
+copy, delete and inspect files directly inside a disk image without going
+through the emulator, in both interactive and command-line (batch/script)
+mode.
 
-Richiede Python 3.7+.  Nessuna dipendenza esterna.
-
----
-
-## Formati supportati
-
-| Estensione | Formato                    |
-|------------|----------------------------|
-| `.ds7`     | DS7 — nativo GearSF7000    |
-| `.sf7`     | Raw flat — Sega SF-7000    |
-| `.dsk`     | Raw flat o EDSK (Amstrad)  |
-
-Il formato viene rilevato automaticamente all'apertura.
+Requires Python 3.7+.  No external dependencies.
 
 ---
 
-## Avvio
+## Supported formats
+
+| Extension | Format                     |
+|-----------|----------------------------|
+| `.ds7`    | DS7 — GearSF7000 native    |
+| `.sf7`    | Flat raw — Sega SF-7000    |
+| `.dsk`    | Flat raw or EDSK (Amstrad) |
+
+The format is detected automatically on open.
+
+---
+
+## Invocation
 
 ```
-python ds7tool.py                             shell interattiva, nessun disco
-python ds7tool.py disk.ds7                    shell interattiva, disco montato
-python ds7tool.py disk.ds7 <comando> [args]   singolo comando (batch)
-python ds7tool.py --createdisk nuovo.ds7      crea nuovo disco vuoto
-python ds7tool.py --convert src.ds7 dst.sf7   converte formato
-python ds7tool.py -h                          help comandi
-python ds7tool.py -h2                         help con esempi
+python ds7tool.py                             interactive shell, no disk
+python ds7tool.py disk.ds7                    interactive shell, disk mounted
+python ds7tool.py disk.ds7 <command> [args]   single command (batch)
+python ds7tool.py --createdisk new.ds7        create new empty disk image
+python ds7tool.py --convert src.ds7 dst.sf7   convert image format
+python ds7tool.py -h                          command list
+python ds7tool.py -h2                         command list with examples
 ```
 
-In modalità interattiva il disco viene salvato automaticamente dopo ogni
-operazione di scrittura.  In modalità batch lo stesso salvataggio avviene
-al termine del singolo comando.
+After every write operation the disk image is saved automatically, both in
+interactive and batch mode.
 
 ---
 
-## Flag speciali (solo riga di comando)
+## Special flags (command line only)
 
 ### `--createdisk <file.ext>`
 
-Crea un nuovo file immagine con filesystem SC-DOS vuoto.
-Il disco risultante è un **disco dati** (nessun header `SYS:`).
-Termina con errore se il file esiste già.
+Creates a new disk image file with an empty SC-DOS filesystem.
+The resulting disk is a **data disk** (no `SYS:` boot header).
+Fails if the file already exists.
 
 ```
-python ds7tool.py --createdisk nuovo.ds7
-python ds7tool.py --createdisk nuovo.sf7
-python ds7tool.py --createdisk nuovo.dsk
+python ds7tool.py --createdisk new.ds7
+python ds7tool.py --createdisk new.sf7
+python ds7tool.py --createdisk new.dsk
 ```
 
-### `--convert <sorgente> <destinazione>`
+### `--convert <source> <destination>`
 
-Converte un'immagine da un formato a un altro.
-Il formato di destinazione viene scelto dall'estensione.
+Converts a disk image from one format to another.
+The destination format is determined by the file extension.
 
 ```
 python ds7tool.py --convert game.ds7 game.sf7
@@ -65,63 +64,63 @@ python ds7tool.py --convert game.dsk game.ds7
 
 ---
 
-## Comandi
+## Commands
 
-### Ispezione
+### Inspection
 
-| Comando          | Descrizione                                                        |
+| Command          | Description                                                        |
 |------------------|--------------------------------------------------------------------|
-| `dir [pattern]`  | Elenca i file. Pattern wildcard: `*.BAS`, `GAME.*`. Se il disco è avviabile mostra la label in cima. |
-| `info`           | Formato, geometria, numero file, spazio libero/usato               |
-| `boot`           | Firma `SYS:`, label, dump hex del boot sector                      |
-| `fat [hex]`      | FAT annotata; con `hex` dump grezzo                                |
-| `map`            | Mappa visiva dei cluster                                           |
+| `dir [pattern]`  | List files. Wildcard pattern: `*.BAS`, `GAME.*`. Shows the volume label at the top if the disk is bootable. |
+| `info`           | Format, geometry, file count, free/used space                      |
+| `boot`           | `SYS:` signature, label, hex dump of the boot sector              |
+| `fat [hex]`      | Annotated FAT table; `hex` for raw hex dump                        |
+| `map`            | Visual cluster map                                                 |
 
-### Trasferimento file
+### File transfer
 
-| Comando                    | Descrizione                                              |
+| Command                    | Description                                              |
 |----------------------------|----------------------------------------------------------|
-| `put <host> [nome] [-a N]` | Copia un file dal PC al disco. Il nome disco è forzato maiuscolo. `-a 0` BAS, `-a 1` ASCII, `-a 2` HEX (auto se omesso). |
-| `get <nome> [dest]`        | Estrae un file dal disco sul PC                          |
+| `put <host> [name] [-a N]` | Copy a file from the host PC to the disk. The disk name is forced to uppercase. `-a 0` BAS, `-a 1` ASCII, `-a 2` HEX (auto-detected from extension if omitted). |
+| `get <name> [dest]`        | Extract a file from the disk to the host PC              |
 
-### Gestione directory
+### Directory management
 
-| Comando                    | Descrizione                                              |
+| Command                    | Description                                              |
 |----------------------------|----------------------------------------------------------|
-| `del <nome>`               | Cancella un file                                         |
-| `rename <vecchio> <nuovo>` | Rinomina un file                                         |
-| `copyas <src> <dst> [-o]`  | Copia un file sul disco con un nuovo nome. In modalità interattiva chiede conferma se la destinazione esiste; in batch serve `-o` per sovrascrivere. |
+| `del <name>`               | Delete a file                                            |
+| `rename <old> <new>`       | Rename a file                                            |
+| `copyas <src> <dst> [-o]`  | Copy a file on the disk to a new name. In interactive mode prompts for confirmation if the destination already exists; in batch mode `-o` / `--overwrite` is required. |
 
-### Visualizzazione contenuto
+### File content
 
-| Comando       | Descrizione                          |
-|---------------|--------------------------------------|
-| `type <nome>` | Stampa il contenuto come testo ASCII |
-| `hex <nome>`  | Dump esadecimale del contenuto       |
+| Command       | Description                     |
+|---------------|---------------------------------|
+| `type <name>` | Print file content as ASCII text |
+| `hex <name>`  | Hex dump of file content         |
 
-### Manutenzione
+### Maintenance
 
-| Comando               | Descrizione                                                        |
+| Command               | Description                                                        |
 |-----------------------|--------------------------------------------------------------------|
-| `fsck [-f]`           | Cerca cluster orfani (usati nella FAT ma non raggiunti da nessun file). Con `-f` li libera. |
-| `changelabel "label"` | Imposta l'etichetta del disco (solo dischi avviabili, max 28 caratteri). Stringa vuota `""` per cancellare. |
-| `init`                | Azzera directory e FAT sul disco corrente                          |
-| `convert <uscita>`    | Converte il disco montato in un altro formato                      |
+| `fsck [-f]`           | Find orphan clusters (marked used in the FAT but not reachable from any file). `-f` frees them. |
+| `changelabel "label"` | Set the disk volume label (boot disks only, max 28 chars). Pass `""` to clear. |
+| `init`                | Wipe the directory and FAT on the mounted disk                     |
+| `convert <output>`    | Convert the currently mounted disk to a different format           |
 
-### Shell interattiva
+### Interactive shell only
 
-| Comando       | Descrizione                             |
-|---------------|-----------------------------------------|
-| `open <file>` | Monta un'immagine disco                 |
-| `help`        | Elenco comandi                          |
-| `help2`       | Elenco comandi con esempi               |
-| `exit`        | Esce dalla shell                        |
+| Command       | Description                  |
+|---------------|------------------------------|
+| `open <file>` | Mount a disk image           |
+| `help`        | Command list                 |
+| `help2`       | Command list with examples   |
+| `exit`        | Quit the shell               |
 
 ---
 
-## Esempi
+## Examples
 
-### Creare un disco e popolarlo (script batch)
+### Create a disk and populate it (batch script)
 
 ```bat
 python ds7tool.py --createdisk DISK/mygame.ds7
@@ -131,35 +130,35 @@ python ds7tool.py DISK/mygame.ds7 changelabel "My Game v1.0"
 python ds7tool.py DISK/mygame.ds7 dir
 ```
 
-### Estrarre file da un'immagine esistente
+### Extract files from an existing image
 
 ```bat
-python ds7tool.py DISK/original.ds7 get LOADER.BAS ./estratti/
-python ds7tool.py DISK/original.ds7 get LEVEL1.HEX  ./estratti/
+python ds7tool.py DISK/original.ds7 get LOADER.BAS ./extracted/
+python ds7tool.py DISK/original.ds7 get LEVEL1.HEX  ./extracted/
 ```
 
-### Convertire da EDSK/DSK a DS7
+### Convert EDSK / DSK to DS7
 
 ```bat
 python ds7tool.py --convert DISK/game.dsk DISK/game.ds7
 ```
 
-### Verificare e riparare la FAT
+### Check and repair the FAT
 
 ```bat
-python ds7tool.py DISK/game.ds7 fsck        # solo report
-python ds7tool.py DISK/game.ds7 fsck -f     # ripara
+python ds7tool.py DISK/game.ds7 fsck        # report only
+python ds7tool.py DISK/game.ds7 fsck -f     # repair
 ```
 
-### Sessione interattiva
+### Interactive session
 
 ```
 python ds7tool.py DISK/game.ds7
 
 [game.ds7]> dir
 [game.ds7]> get LOADER.BAS ./
-[game.ds7]> put nuovo.bas NUOVO.BAS
-[game.ds7]> copyas LOADER.BAS LOADER2.BAS
+[game.ds7]> put new.bas NEW.BAS
+[game.ds7]> copyas LOADER.BAS BACKUP.BAS
 [game.ds7]> fsck
 [game.ds7]> exit
 ```
